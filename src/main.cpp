@@ -9,12 +9,11 @@
 
 #include "hardware/dma.h"
 
+#include "psram.h"
+
 using namespace pimoroni;
 
 FATFS fs;
-FIL fil;
-FIL audio_file;
-FRESULT fr;
 
 #define FRAME_WIDTH 240
 #define FRAME_HEIGHT 240
@@ -25,7 +24,11 @@ static const uint LCD_DAT = 27;
 static const uint LCD_DC = -1;
 static const uint LCD_D0 = 1;
 
-uint16_t back_buffer[FRAME_WIDTH * FRAME_HEIGHT];
+// It is safe to have the back buffer in PSRAM
+uint16_t* back_buffer = (uint16_t*)PSRAM_BASE;
+
+// The front buffer must be in fast onboard RAM as it
+// is continuously written out to the display.
 uint16_t front_buffer[FRAME_WIDTH * FRAME_HEIGHT];
 
 ST7701* presto;
@@ -41,10 +44,12 @@ int main() {
     gpio_put(LCD_CS, 1);
     gpio_set_dir(LCD_CS, 1);
 
-    sleep_ms(5000);
+    presto_setup_psram();
+
+    //sleep_ms(5000);
     printf("Hello\n");
 
-    fr = f_mount(&fs, "", 1);
+    FRESULT fr = f_mount(&fs, "", 1);
     if (fr != FR_OK) {
       printf("Failed to mount SD card, error: %d\n", fr);
       return 0;
@@ -52,8 +57,8 @@ int main() {
 
     printf("SD card mounted!");
 
-    presto = new ST7701(FRAME_WIDTH, FRAME_HEIGHT, ROTATE_0, SPIPins{spi1, LCD_CS, LCD_CLK, LCD_DAT, PIN_UNUSED, LCD_DC, BACKLIGHT}, back_buffer);
-    display = new PicoGraphics_PenRGB565(FRAME_WIDTH, FRAME_HEIGHT, front_buffer);
+    presto = new ST7701(FRAME_WIDTH, FRAME_HEIGHT, ROTATE_0, SPIPins{spi1, LCD_CS, LCD_CLK, LCD_DAT, PIN_UNUSED, LCD_DC, BACKLIGHT}, front_buffer);
+    display = new PicoGraphics_PenRGB565(FRAME_WIDTH, FRAME_HEIGHT, back_buffer);
     vector = new PicoVector(display);
 
     printf("Init: ...");
@@ -61,7 +66,7 @@ int main() {
     printf("Init: OK\n");
 
     printf("Font: ...");
-    if(vector->set_font("/marker-high.af", 30)) {
+    if(vector->set_font("/Roboto-Medium.af", 25)) {
       printf("Font: OK\n");
     } else {
       printf("Font: Fail!\n");
@@ -70,7 +75,7 @@ int main() {
     sleep_ms(1000);
 
     pp_mat3_t t = pp_mat3_identity();
-    pp_mat3_translate(&t, 50, 50);
+    pp_mat3_translate(&t, 30, 80);
 
     while (true) {
         display->set_pen(0);
@@ -78,8 +83,8 @@ int main() {
         display->set_pen(65535);
         display->rectangle({20, 20, 200, 200});
         display->set_pen(0);
-        vector->text("Hello World, how are you today?", 240, 240, &t);
-        display->text("Hello", {30, 30}, 240);
+        vector->text("Hello World, how are you today?", 180, 150, &t);
+        display->text("Hello", {30, 30}, 180);
         presto->update(display);
     }
 }

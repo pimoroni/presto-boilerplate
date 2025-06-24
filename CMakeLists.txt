@@ -32,12 +32,11 @@ include_directories(${PIMORONI_PRESTO_PATH})
 list(APPEND CMAKE_MODULE_PATH ${PIMORONI_PRESTO_PATH})
 include(drivers/st7701/st7701_presto)
 
-include_directories(${CMAKE_CURRENT_LIST_DIR}/uzlib/src)
-
 # Add your source files
 add_executable(${NAME}
     src/main.cpp # <-- Add source files here!
     src/fileio.cpp
+    src/psram.c
 )
 
 # Include required libraries
@@ -57,7 +56,6 @@ target_link_libraries(${NAME}
     pimoroni_i2c
     sdcard
     fatfs
-    hardware_interp
     pico_graphics
     pico_vector
 )
@@ -69,6 +67,7 @@ target_compile_definitions(${NAME} PRIVATE
   SDCARD_PIN_SPI0_SCK=34
   SDCARD_PIN_SPI0_MOSI=35
   SDCARD_PIN_SPI0_MISO=36
+  PICO_EMBED_XIP_SETUP=1
   PICO_CLOCK_AJDUST_PERI_CLOCK_WITH_SYS_CLOCK=1
 )
 
