@@ -38,6 +38,7 @@ include_directories(${CMAKE_CURRENT_LIST_DIR}/uzlib/src)
 add_executable(${NAME}
     src/main.cpp # <-- Add source files here!
     src/fileio.cpp
+    src/psram.c
 )
 
 # Include required libraries
